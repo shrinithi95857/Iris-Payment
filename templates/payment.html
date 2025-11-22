@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment Verification</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(135deg, #e8e1f9, #f4e9ff);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 6px 18px rgba(102, 51, 153, 0.15);
+      padding: 40px 30px 32px;
+      box-sizing: border-box;
+      text-align: center;
+      animation: fadeIn 0.6s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      color: #5a189a;
+      font-size: 26px;
+      margin-bottom: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    .instructions {
+      background: #f1e6ff;
+      color: #6a1b9a;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 22px;
+      font-size: 15px;
+      line-height: 1.6;
+      border-left: 4px solid #a970ff;
+    }
+
+    label {
+      display: block;
+      text-align: left;
+      font-weight: 600;
+      color: #4b0082;
+      margin-bottom: 8px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #c9b6f2;
+      border-radius: 8px;
+      font-size: 16px;
+      margin-bottom: 18px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: #a370f7;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(163, 112, 247, 0.2);
+    }
+
+    video {
+      display: block;
+      margin: 0 auto 16px auto;
+      border-radius: 10px;
+      background: #e6def9;
+      box-shadow: 0 2px 8px rgba(80, 0, 120, 0.15);
+      width: 100%;
+      max-width: 320px;
+      height: auto;
+    }
+
+    .button-group {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    button {
+      flex: 1;
+      background: #b57bff;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin: 0 4px;
+    }
+
+    button:hover:not(:disabled) {
+      background: #9d5dfc;
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      background: #d1bff7;
+      cursor: not-allowed;
+    }
+
+    .submit-btn {
+      width: 100%;
+      background: linear-gradient(90deg, #a970ff, #8b5cf6);
+      font-weight: 600;
+      margin-top: 10px;
+      border-radius: 10px;
+    }
+
+    .submit-btn:hover {
+      background: linear-gradient(90deg, #8b5cf6, #7c3aed);
+      transform: translateY(-1px);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 13px;
+      color: #6b5e94;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Verify Payment</h1>
+    <div class="instructions">
+      1️⃣ Enter your card number.<br>
+      2️⃣ Start the camera and position your eye.<br>
+      3️⃣ Capture a frame.<br>
+      4️⃣ Click <b>“Verify & Pay”</b>.
+    </div>
+
+    <form id="payForm">
+      <label for="card_no">Card Number</label>
+      <input type="text" id="card_no" placeholder="Enter your card number" required>
+
+      <video id="video" width="320" height="240" autoplay></video>
+
+      <div class="button-group">
+        <button type="button" id="startCamera">Start Camera</button>
+        <button type="button" id="capture">Capture Frame</button>
+      </div>
+
+      <button type="submit" class="submit-btn">Verify & Pay</button>
+    </form>
+
+    <footer>🔒 Secure Lavender Verification Portal</footer>
+  </div>
+
+  <script>
+    let captureData = null;
+    const video = document.getElementById("video");
+    const startBtn = document.getElementById("startCamera");
+    const captureBtn = document.getElementById("capture");
+
+    startBtn.onclick = () => {
+      navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => { video.srcObject = stream; })
+        .catch(err => alert("Camera error: " + err));
+    };
+
+    captureBtn.onclick = () => {
+      let canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      captureData = canvas.toDataURL("image/png");
+      alert("Frame Captured Successfully!");
+    };
+
+    document.getElementById("payForm").onsubmit = (e) => {
+      e.preventDefault();
+      if (!captureData) { alert("Please capture a frame first!"); return; }
+
+      fetch("/api/verify_payment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          card_no: document.getElementById("card_no").value,
+          capture: captureData
+        })
+      })
+      .then(r => r.json())
+      .then(data => alert(data.msg || data.error))
+      .catch(err => alert("Error: " + err));
+    };
+  </script>
+</body>
+</html>
