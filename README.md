@@ -1,4 +1,4 @@
-# IRIS_Pay_DL_MediaPipe
+# Iris Payment System
 
 Demo Flask app for iris-based biometric verification (prototype).
 
